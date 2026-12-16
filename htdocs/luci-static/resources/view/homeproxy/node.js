@@ -1695,6 +1695,13 @@ function renderNodeSettings(section, data, features, main_node, routing_mode, no
 	o.depends('tls', '1');
 	o.modalonly = true;
 
+	o = s.option(form.Value, 'tls_ech_query_server_name', _('ECH query server name'),
+		_('Overrides the domain name used for ECH HTTPS record queries (e.g. <code>cloudflare-ech.com</code>). Leave empty to use TLS SNI.'));
+	o.datatype = 'hostname';
+	o.placeholder = 'cloudflare-ech.com';
+	o.depends('tls_ech', '1');
+	o.modalonly = true;
+
 	o = s.option(form.Value, 'tls_ech_config_path', _('ECH config path'),
 		_('The path to the ECH config, in PEM format. If empty, load from DNS will be attempted.'));
 	o.value('/etc/homeproxy/certs/client_ech_conf.pem');
