@@ -506,10 +506,11 @@ function generate_outbound(node) {
 			max_version: node.tls_max_version,
 			cipher_suites: node.tls_cipher_suites,
 			certificate_path: node.tls_cert_path,
-			ech: (node.tls_ech === '1') ? {
+            ech: (node.tls_ech === '1') ? {
 				enabled: true,
 				config: node.tls_ech_config,
-				config_path: node.tls_ech_config_path
+				config_path: node.tls_ech_config_path,
+				query_server_name: (isEmpty(node.tls_ech_config) && isEmpty(node.tls_ech_config_path)) ? node.tls_ech_query_server_name : null
 			} : null,
 			utls: !isEmpty(tls_utls_value) ? {
 				enabled: true,
