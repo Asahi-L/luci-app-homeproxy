@@ -446,6 +446,8 @@ return view.extend({
 			if (title)
 				subscription_groups[hp.calcStringMD5(url.replace(/#.*$/, ''))] = title;
 		}
+routing_groups['direct-out'] = _('Direct');
+		routing_groups['block-out'] = _('Block');
 		uci.sections(data[0], 'routing_node', (res) => {
 			routing_groups[res['.name']] = res.label || res['.name'];
 		});
@@ -957,6 +959,8 @@ return view.extend({
 							conflict = true;
 						else if (res.node === 'selector' && normalizeFormList(res.subscription_nodes).includes(node) && res['.name'] == value)
 							conflict = true;
+						else if (res.node === 'selector' && normalizeFormList(res.policy_nodes).includes(section_id) && res['.name'] == value)
+							conflict = true;
 					}
 				});
 				if (conflict)
@@ -998,13 +1002,15 @@ return view.extend({
 		so.modalonly = true;
 
 		so = ss.option(hp.CBIMultiValue, 'policy_nodes', _('Policy nodes'),
-			_('List of policy groups.'));
+			_('List of policy groups, routing nodes, and built-in outbounds.'));
 		so.load = function(section_id) {
 			delete this.keylist;
 			delete this.vallist;
 
+			this.value('direct-out', _('Direct'));
+			this.value('block-out', _('Block'));
 			uci.sections(data[0], 'routing_node', (res) => {
-				if (res['.name'] !== section_id && res.enabled === '1' && ['urltest', 'selector'].includes(res.node))
+				if (res['.name'] !== section_id && res.enabled === '1')
 					this.value(res['.name'], res.label || res['.name']);
 			});
 
