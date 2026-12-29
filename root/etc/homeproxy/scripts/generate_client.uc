@@ -293,8 +293,13 @@ function collect_policy_nodes(nodes, current) {
 		if (node === current || ~index(result, node))
 			continue;
 
+		if (node in ['direct-out', 'block-out']) {
+			push(result, node);
+			continue;
+		}
+
 		const outbound = uci.get_all(uciconfig, node) || {};
-		if (!isEmpty(outbound) && outbound['.type'] === uciroutingnode && outbound.enabled === '1' && outbound.node in ['urltest', 'selector'])
+		if (!isEmpty(outbound) && outbound['.type'] === uciroutingnode && outbound.enabled === '1')
 			push(result, node);
 	}
 
@@ -1079,16 +1084,37 @@ if (!isEmpty(main_node)) {
 				interrupt_exist_connections: strToBool(cfg.urltest_interrupt_exist_connections)
 			});
 			urltest_nodes = [...urltest_nodes, ...filter(urltest_list, (l) => !~index(urltest_nodes, l))];
-		} else if (cfg.node === 'selector') {
+} else if (cfg.node === 'selector') {
 			const selector_node_list = collect_group_nodes(cfg.subscription_groups, cfg.subscription_nodes, cfg.selected_nodes, null);
 			const selector_policy_list = collect_policy_nodes(cfg.policy_nodes, cfg['.name']);
-			const selector_list = [...selector_node_list, ...filter(selector_policy_list, (l) => !~index(selector_node_list, l))];
-			const selector_default = (!isEmpty(cfg.selector_default) && ~index(selector_list, cfg.selector_default)) ? cfg.selector_default : null;
+
+			let selector_outbounds = [];
+			for (let k in selector_node_list) {
+				const tag = get_section_outbound_tag(k);
+				if (!isEmpty(tag) && !~index(selector_outbounds, tag))
+					push(selector_outbounds, tag);
+			}
+			for (let k in selector_policy_list) {
+				const tag = get_outbound(k);
+				if (!isEmpty(tag) && !~index(selector_outbounds, tag))
+					push(selector_outbounds, tag);
+			}
+
+			let selector_default_tag = null;
+			if (!isEmpty(cfg.selector_default)) {
+				if (~index(selector_node_list, cfg.selector_default))
+					selector_default_tag = get_section_outbound_tag(cfg.selector_default);
+				else if (~index(selector_policy_list, cfg.selector_default))
+					selector_default_tag = get_outbound(cfg.selector_default);
+			}
+			if (!isEmpty(selector_default_tag) && !~index(selector_outbounds, selector_default_tag))
+				selector_default_tag = null;
+
 			push(config.outbounds, {
 				type: 'selector',
 				tag: get_section_outbound_tag(cfg['.name']),
-				outbounds: map(selector_list, (k) => get_section_outbound_tag(k)),
-				default: selector_default ? get_section_outbound_tag(selector_default) : null,
+				outbounds: selector_outbounds,
+				default: selector_default_tag,
 				interrupt_exist_connections: strToBool(cfg.selector_interrupt_exist_connections)
 			});
 			urltest_nodes = [...urltest_nodes, ...filter(selector_node_list, (l) => !~index(urltest_nodes, l))];
